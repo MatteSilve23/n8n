@@ -1,0 +1,351 @@
+{
+  "name": "Email Agent [AA]",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "filters": {}
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -720,
+        80
+      ],
+      "id": "f9f7d351-fc19-4448-b10a-6e3c9c4a1924",
+      "name": "Gmail Trigger",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "7DcLUy9eZS3u0PQG",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=oggetto: {{ $json.Subject }}\ncorpo del messaggio: {{ $json.snippet }}\n\nIl tuo compito è leggere il soggetto e il contenuto di questa mail e:\n\n- assegnare un'etichetta all'email seguendo i criteri spiegati in #descrizione etichette\n\n- scrivere una mail bozza di risposta utilizzando il tool Draft Email che hai a disposizione.\n\n\n### Descrizione etichette\n\"AI\": Tutte le email in cui è citata la parola AI (Per esteso o meno).\n\n\"Istruzione\": Tutte le mail che riguardano contenuti formativi. In questo caso specifico i mittenti saranno quasi esclusivamente Epicode e Learnn\n\n\"Offerte di lavoro\": Tutte le offerte di lavoro e le mail in cui è menzionato un impiego. I mittenti principali sono: Indeed e Linkedin\n\n\"Scacchi\": Tutte le mail che contengono la parola chess(anche in italiano).\nI mittenti principali sono Chess.com e Lichess.com",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        -480,
+        80
+      ],
+      "id": "bc695f46-8043-4d0e-9175-1acfb5baa6cb",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $fromAI('recipientEmail','this is the email i want the message sent to') }}",
+        "subject": "={{ $fromAI(\"subject\") }}",
+        "emailType": "text",
+        "message": "={{ $fromAI(\"emailBody\") }}",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "Chase"
+        }
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.1,
+      "position": [
+        -320,
+        672
+      ],
+      "id": "0966539c-d326-4244-81d5-d349cb294ec3",
+      "name": "Gmail",
+      "webhookId": "70846a38-8296-47ab-bcdc-caadf277ba32",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "7DcLUy9eZS3u0PQG",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "limit": "={{ $fromAI(\"limit\",\"how many emails the user wants back\") }}",
+        "simple": false,
+        "filters": {
+          "sender": "={{ $fromAI(\"senderEmail\",\"who the emails are from\") }}"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.1,
+      "position": [
+        -192,
+        672
+      ],
+      "id": "d63246a2-a769-440b-92dc-fd3b3082b3c0",
+      "name": "Get messages",
+      "webhookId": "2d7e607a-77ea-4410-855a-520aa2685ab7",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "7DcLUy9eZS3u0PQG",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "reply",
+        "messageId": "={{ $fromAI(\"ID\", \"the message ID\") }}",
+        "emailType": "text",
+        "message": "={{ $fromAI(\"emailBody\") }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.1,
+      "position": [
+        -64,
+        672
+      ],
+      "id": "53fde6ae-420a-434d-b80d-63736888ce91",
+      "name": "Send Reply",
+      "webhookId": "e7a2d2ef-f29b-4b9e-8a43-47ab65950ffe",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "7DcLUy9eZS3u0PQG",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "subject": "={{ $fromAI(\"subject\") }}",
+        "message": "={{ $fromAI(\"emailBody\") }}",
+        "options": {
+          "threadId": "={{ $json.threadId }}"
+        }
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.1,
+      "position": [
+        64,
+        672
+      ],
+      "id": "a913a140-5f90-4a7c-abfb-474c67839423",
+      "name": "Create Draft",
+      "webhookId": "d7a9f805-de5d-487d-b2fe-1551abaef85a",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "7DcLUy9eZS3u0PQG",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $json.id }}",
+        "labelIds": "={{ $fromAI(\"labelID\") }}"
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.1,
+      "position": [
+        192,
+        672
+      ],
+      "id": "847d967d-dc1b-4257-a506-281b59f7c25d",
+      "name": "Label Emails",
+      "webhookId": "762bf983-c0a2-493f-ae9c-cb8198530f7e",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "7DcLUy9eZS3u0PQG",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "label",
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.1,
+      "position": [
+        320,
+        672
+      ],
+      "id": "3bf73d8e-0d81-4cbc-8015-72ae71490c80",
+      "name": "Get Labels",
+      "webhookId": "38dbe98a-20df-4d9c-87e8-0f2507c24ffa",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "7DcLUy9eZS3u0PQG",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "markAsUnread",
+        "messageId": "={{ $fromAI(\"messageID\") }}"
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.1,
+      "position": [
+        448,
+        672
+      ],
+      "id": "d076442c-f351-46b8-8164-353f9d44a894",
+      "name": "Mark Unread",
+      "webhookId": "2cccde0c-3805-455d-89c0-2a86d6546889",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "7DcLUy9eZS3u0PQG",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -560,
+        304
+      ],
+      "id": "28e02f86-ad38-467c-acb0-ec19f4156484",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "8xzvIvGJRh5UCuGM",
+          "name": "OpenAi account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get messages": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Reply": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Draft": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Label Emails": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Labels": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Unread": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "80b28114-404a-42e9-b9f8-b2de44ee8c8b",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "9110da2b54da1fa5c61c3f3b7f06a22bdde10272bdbbafd89ec10f5f51596ac5"
+  },
+  "id": "FvrzQH8vJcmM2Vxz",
+  "tags": []
+}
